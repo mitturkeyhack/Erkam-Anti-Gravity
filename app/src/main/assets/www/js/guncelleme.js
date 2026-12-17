@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var E = window.E, esc = E.esc, ikon = E.ikon;
-  var API = 'https://api.github.com/repos/mitturkeyhack/Erkam/releases?per_page=15';
+  var API = 'https://api.github.com/repos/mitturkeyhack/Erkam-Anti-Gravity/releases?per_page=15';
   var aktif = null;   // açık güncelleme penceresi
 
   function no(s) { var m = String(s || '').match(/(\d+)\.(\d+)\.(\d+)/); return m ? (+m[1]) * 1e6 + (+m[2]) * 1e3 + (+m[3]) : 0; }

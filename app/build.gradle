@@ -9,7 +9,7 @@ android {
     compileSdk 36
 
     defaultConfig {
-        applicationId "com.mitturkeyhack.erkam"
+        applicationId "com.mitturkeyhack.erkam.ag"
         minSdk 26
         targetSdk 36
         versionCode runNo

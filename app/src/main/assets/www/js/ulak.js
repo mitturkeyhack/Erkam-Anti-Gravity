@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var E = window.E;
-  var INDIR = 'https://github.com/mitturkeyhack/Erkam/releases/latest/download/Erkam.apk';
+  var INDIR = 'https://github.com/mitturkeyhack/Erkam-Anti-Gravity/releases/latest/download/Erkam.apk';
 
   // ---------- paylaşılacak yazı ----------
   E.ulakMetni = function (k) {
