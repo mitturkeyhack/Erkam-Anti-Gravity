@@ -9,25 +9,32 @@ adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
 sleep 25
 adb exec-out screencap -p > ekran/01-giris.png
 dokun() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-  local B
-  B=$(grep -o "text=\"$1\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" /tmp/ui.xml | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]*' | tr '\n' ' ')
-  if [ -z "$B" ]; then
-    B=$(grep -o "content-desc=\"$1\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" /tmp/ui.xml | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]*' | tr '\n' ' ')
-  fi
-  if [ -n "$B" ]; then set -- $B; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); echo "dokunuldu ($B)"; else echo "bulunamadı: $1"; cp /tmp/ui.xml "ekran/ui-$(date +%s).xml"; fi
+  local etiket="$1" B="" deneme=0
+  while [ $deneme -lt 4 ]; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    B=$(grep -o "text=\"$etiket\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" /tmp/ui.xml | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]*' | tr '\n' ' ')
+    if [ -z "$B" ]; then
+      B=$(grep -o "content-desc=\"$etiket\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" /tmp/ui.xml | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]*' | tr '\n' ' ')
+    fi
+    [ -n "$B" ] && break
+    deneme=$((deneme + 1))
+    sleep 2
+  done
+  if [ -n "$B" ]; then set -- $B; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); echo "dokunuldu: $etiket ($B)"; else echo "bulunamadı: $etiket"; cp /tmp/ui.xml "ekran/ui-$(date +%s).xml"; fi
 }
-dokun "Misafir olarak gez"; sleep 12
+dokun "Misafir olarak gez"; sleep 8
 adb exec-out screencap -p > ekran/02-misafir-sura.png
-dokun "Neşret"; sleep 3
+dokun "Neşret"; sleep 2
 adb exec-out screencap -p > ekran/03-yoldas-ol.png
 dokun "Kapat"; sleep 2
-dokun "Suffe"; sleep 10
+dokun "Suffe"; sleep 6
 adb exec-out screencap -p > ekran/04-suffe.png
-dokun "Mesajlar"; sleep 3
-adb exec-out screencap -p > ekran/05-mesajlar-kapi.png
-dokun "Meclise Katıl"; sleep 4
-adb exec-out screencap -p > ekran/06-kayit.png
+dokun "Şûra"; sleep 2
+adb exec-out screencap -p > ekran/05-sura-geri.png
+dokun "Mesajlar"; sleep 2
+adb exec-out screencap -p > ekran/06-mesajlar-kapi.png
+dokun "Meclise Katıl"; sleep 3
+adb exec-out screencap -p > ekran/07-kayit.png
 adb logcat -d | grep -iE "chromium|console" | tail -200 > ekran/logcat.txt || true
 exit 0
