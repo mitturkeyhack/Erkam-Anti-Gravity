@@ -5,12 +5,13 @@ mkdir -p ekran
 adb install -r apk/Erkam.apk
 PKG=$(adb shell pm list packages | grep -i erkam | head -1 | cut -d: -f2 | tr -d '\r')
 echo "paket: $PKG"
-adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
-sleep 25
+adb logcat -c
+adb shell am start -W -n "$PKG/com.mitturkeyhack.erkam.MainActivity"
+sleep 12
 adb exec-out screencap -p > ekran/01-giris.png
 dokun() {
   local etiket="$1" B="" deneme=0
-  while [ $deneme -lt 4 ]; do
+  while [ $deneme -lt 5 ]; do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     B=$(grep -o "text=\"$etiket\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" /tmp/ui.xml | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]*' | tr '\n' ' ')
@@ -36,5 +37,5 @@ dokun "Mesajlar"; sleep 2
 adb exec-out screencap -p > ekran/06-mesajlar-kapi.png
 dokun "Meclise Katıl"; sleep 3
 adb exec-out screencap -p > ekran/07-kayit.png
-adb logcat -d | grep -iE "chromium|console" | tail -200 > ekran/logcat.txt || true
+adb logcat -d | grep -iE "AndroidRuntime|FATAL|erkam|chromium|console|CRASH" | tail -300 > ekran/logcat.txt || true
 exit 0
