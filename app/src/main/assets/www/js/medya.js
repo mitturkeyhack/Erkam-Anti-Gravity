@@ -197,7 +197,7 @@
         '<span class="km-cizgi"><i></i></span></div>';
     }
     return '<div class="km km' + Math.min(m.length, 4) + '">' + m.map(function (x, i) {
-      return '<div class="km-k" data-is="medya-ac" data-km="' + k.id + '" data-i="' + i + '"><img src="' + esc(E.gorselUrl(x.kucuk || x.yol)) + '" alt="" loading="lazy"></div>';
+      return '<div class="km-k" data-is="medya-ac" data-km="' + k.id + '" data-i="' + i + '"><img src="' + esc(E.gorselUrl(x.kucuk || x.yol)) + '" alt="" loading="lazy" decoding="async"></div>';
     }).join('') + '</div>';
   };
 
@@ -217,6 +217,7 @@
     return !!(e && vKap(v).contains(e));
   }
   function sec() {
+    if (!gorunur.size) { if (aktif && !aktif.paused) aktif.pause(); aktif = null; return; }
     var en = null, enOran = 0.55;
     gorunur.forEach(function (o, v) {
       if (!document.body.contains(v)) { gorunur.delete(v); return; }
@@ -251,15 +252,15 @@
     v.addEventListener('pause', function () { kap.classList.remove('oynuyor'); });
     if (io) io.observe(v);
   }
-  new MutationObserver(function () {
-    var l = document.querySelectorAll('.km-v video');
+  E.videoBagla = function (kok) {
+    var l = (kok || document).querySelectorAll('.km-v video');
     for (var i = 0; i < l.length; i++) bagla(l[i]);
-  }).observe(document.documentElement, { childList: true, subtree: true });
-  // sayfa/katman açılınca ya da kaydırınca yeniden seç (üstü örtülen video durur)
+    if (l.length) sonra();
+  };
+  // kaydırınca ya da görünürlük değişince seç (global MutationObserver + 800ms döngü yok)
   var bekle = 0;
-  function sonra() { clearTimeout(bekle); bekle = setTimeout(sec, 120); }
-  document.addEventListener('scroll', sonra, true);
-  setInterval(function () { if (gorunur.size) sec(); }, 800);
+  function sonra() { if (!gorunur.size && !aktif) return; clearTimeout(bekle); bekle = setTimeout(sec, 140); }
+  document.addEventListener('scroll', sonra, { capture: true, passive: true });
   document.addEventListener('visibilitychange', function () { if (document.hidden && aktif) aktif.pause(); else sonra(); });
 
   function sesSimge(v) {

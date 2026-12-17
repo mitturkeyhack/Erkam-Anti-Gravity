@@ -303,9 +303,31 @@
     if (girenKimlik && oturum.user && girenKimlik === oturum.user.id) { E.oturum = oturum; return; }
     girenKimlik = oturum.user ? oturum.user.id : null;
     E.oturum = oturum;
-    E.$('#acilis').hidden = false;
     E.$('#giris').hidden = true;
     if (E.acilisKaydet) setTimeout(E.acilisKaydet, 1500);
+    // Anında açılış: geçerli yerel profil önbelleği varsa beklemeden meclisi aç, arka planda tazele
+    var onBen = E.onbellekAl ? E.onbellekAl('ben') : null;
+    if (onBen && oturum.user && onBen.id === oturum.user.id && !onBen.uzak && !onBen.uzlet) {
+      E.ben = onBen;
+      if (!E.emanetGerekli || !E.emanetGerekli()) {
+        E.$('#acilis').hidden = true;
+        meclisiAc();
+        E.rpc('ben').then(function (b) {
+          if (!b) return;
+          E.ben = b;
+          E.onbellekYaz('ben', b);
+          if (b.uzak) { uzakEkrani(); return; }
+          if (b.uzlet && E.uzletEkrani) { E.uzletEkrani(function () {}); return; }
+          if (E.emanetGerekli && E.emanetGerekli()) { E.emanetSihirbaz(function () {}); return; }
+          E.rozetCiz();
+        }).catch(function (h) {
+          if (/giris_gerekli|JWT|token|401/i.test(String(h && h.message))) E.cikisYap();
+        });
+        return;
+      }
+      E.ben = null;
+    }
+    E.$('#acilis').hidden = false;
     profiliBekle(0);
   }
   function profiliBekle(deneme) {
@@ -316,6 +338,7 @@
         throw new Error('Künyen bulunamadı.');
       }
       E.ben = b;
+      if (E.onbellekYaz) E.onbellekYaz('ben', b);
       E.$('#acilis').hidden = true;
       if (b.uzak) { uzakEkrani(); return; }
       var ilerle = function () { if (E.emanetGerekli && E.emanetGerekli()) { E.emanetSihirbaz(meclisiAc); return; } meclisiAc(); };
@@ -360,7 +383,9 @@
     E.oturum = null; E.ben = null; girenKimlik = null;
     if (E._emanetKapat) E._emanetKapat();
     E.veri.sura = null; E.veri.sohbetler = null; E.veri.suffe = null;
-    E.tumKatmanlariKapat(); E.tumSayfalariKapat(); E.cekmeceKapat();
+    if (E.onbellekTemizle) E.onbellekTemizle();
+    if (E.panelleriTemizle) E.panelleriTemizle();
+    E.tumKatmanlariKapat(); E.tumSayfalariKapat(); E.cekmeceKapat(true);
     var k = E.$('#kabuk'); k.hidden = true; k.innerHTML = '';
     var kl = E.$('.muhurlu'); if (kl) kl.parentNode.removeChild(kl);
     var a = E.$('#acilis'); a.hidden = true; a.innerHTML = ikon('star-crescent') + '<span>Meclise bağlanılıyor...</span>';

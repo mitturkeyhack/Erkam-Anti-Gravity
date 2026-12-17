@@ -1609,3 +1609,113 @@ html:not([data-tema="acik"]) .ba-ik.koyu { background: #020617; }
 .ym-ac-ad small { display: block; font-size: 12px; color: var(--soluk); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ym-ac-zaman { color: var(--soluk); font-weight: 700; font-size: 12px; }
 .ym-ac-not { margin: 12px 4px 0; font-size: 12px; color: var(--soluk); line-height: 1.45; text-align: center; }
+
+/* ---------- Hız, Akıcı Geçişler ve Mikro Etkileşimler ---------- */
+#govde { position: relative; overflow: hidden; padding-bottom: 0; }
+#govde > .panel { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; padding-bottom: 122px;
+  -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; will-change: transform, opacity; }
+#govde > .panel.ekran-sag { animation: sekmeSag 0.21s cubic-bezier(.22, 1, .36, 1); }
+#govde > .panel.ekran-sol { animation: sekmeSol 0.21s cubic-bezier(.22, 1, .36, 1); }
+#govde > .panel.ekran-belir { animation: sekmeBelir 0.18s cubic-bezier(.22, 1, .36, 1); }
+@keyframes sekmeSag { from { opacity: 0.45; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+@keyframes sekmeSol { from { opacity: 0.45; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+@keyframes sekmeBelir { from { opacity: 0.5; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* alt menü: kayan aktif çizgi ve yaylı ikon hissi */
+.alt-iz { position: absolute; left: 0; bottom: 5px; height: 3px; border-radius: 3px; background: var(--vurgu);
+  opacity: 0; pointer-events: none; will-change: transform, width;
+  transition: transform 0.25s cubic-bezier(.28, 1.15, .5, 1), width 0.22s ease, opacity 0.16s ease; }
+.alt button { transition: color 0.18s ease, transform 0.12s ease; }
+.alt button:active { transform: scale(0.92); }
+.alt button .alt-ik { display: flex; align-items: center; justify-content: center; transition: transform 0.22s cubic-bezier(.34, 1.56, .64, 1); }
+.alt button.aktif .alt-ik { transform: translateY(-1px) scale(1.07); }
+.alt .orta i { transition: transform 0.16s cubic-bezier(.34, 1.56, .64, 1), box-shadow 0.16s ease; }
+.alt .orta:active i { transform: scale(0.9); }
+
+/* tam ekran sayfa / yaprak / çekmece kapanış animasyonları */
+.sayfa { animation: gir 0.2s cubic-bezier(.22, 1, .36, 1); will-change: transform, opacity; }
+.sayfa.kapaniyor { pointer-events: none; animation: sayfaCik 0.17s cubic-bezier(.4, 0, 1, 1) forwards; }
+@keyframes sayfaCik { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(28px); } }
+
+.katman-sar.kapaniyor { pointer-events: none; }
+.katman-sar.kapaniyor .perde { animation: perdeCik 0.16s ease forwards; }
+.katman-sar.kapaniyor .yaprak, .katman-sar.kapaniyor .nesir { animation: yaprakCik 0.17s cubic-bezier(.4, 0, 1, 1) forwards; }
+.katman-sar.kapaniyor .pencere, .katman-sar.kapaniyor .kirp { animation: pencereCik 0.15s ease forwards; }
+.katman-sar.kapaniyor .izle { animation: perdeCik 0.15s ease forwards; }
+@keyframes perdeCik { from { opacity: 1; } to { opacity: 0; } }
+@keyframes yaprakCik { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(52px); } }
+@keyframes pencereCik { from { opacity: 1; transform: translateY(-50%) scale(1); } to { opacity: 0; transform: translateY(-50%) scale(0.94); } }
+
+#cekmece-kok.cekmece-kapaniyor { pointer-events: none; }
+#cekmece-kok.cekmece-kapaniyor .perde { animation: perdeCik 0.17s ease forwards; }
+#cekmece-kok.cekmece-kapaniyor .cekmece { animation: cekmeceCik 0.18s cubic-bezier(.4, 0, 1, 1) forwards; }
+@keyframes cekmeceCik { from { transform: none; } to { transform: translateX(-100%); } }
+
+/* aşağı çekerek yenileme (Pull-to-Refresh) */
+.ptr { height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.ptr-kap { width: 34px; height: 34px; border-radius: 50%; background: var(--kart); border: 1px solid var(--cizgi);
+  color: var(--vurgu); display: flex; align-items: center; justify-content: center; opacity: 0;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1); will-change: transform, opacity; }
+.ptr-kap svg { width: 19px; height: 19px; }
+.ptr.hazir .ptr-kap { background: var(--vurgu); border-color: var(--vurgu); color: #fff; }
+.ptr.yukl .ptr-kap svg { animation: don 0.75s linear infinite; }
+
+/* tasdik patlama efekti + dokunma mikro etkileşimleri */
+.kelam .alt-satir .t { position: relative; }
+.kelam .alt-satir .t.patla svg { animation: tasdikYay 0.34s cubic-bezier(.22, 1.65, .5, 1); }
+.kelam .alt-satir .t.patla::after { content: ""; position: absolute; left: -3px; top: 50%; width: 30px; height: 30px;
+  margin-top: -15px; border-radius: 50%; border: 2px solid var(--vurgu); pointer-events: none;
+  animation: tasdikHalka 0.36s ease-out forwards; }
+@keyframes tasdikYay { 0% { transform: scale(1); } 45% { transform: scale(1.34); } 100% { transform: scale(1.08); } }
+@keyframes tasdikHalka { from { transform: scale(0.5); opacity: 0.75; } to { transform: scale(1.65); opacity: 0; } }
+
+.kart[data-is], .satir, .cip, .cm-it, .secenek, .yuzen, .dugme, .genis, .ust .ikb, .daha {
+  transition: transform 0.12s ease, opacity 0.12s ease, background-color 0.15s ease; }
+.kart[data-is]:active, .satir:active, .cm-it:active, .secenek:active { transform: scale(0.985); }
+.cip:active, .yuzen:active, .dugme:active, .genis:active, .ust .ikb:active, .daha:active { transform: scale(0.95); }
+
+/* yeni öğe ve sohbet balonu akıcı girişi */
+.yeni-oge { animation: yeniOge 0.24s cubic-bezier(.22, 1, .36, 1); }
+@keyframes yeniOge { from { opacity: 0; transform: translateY(-10px) scale(0.98); } to { opacity: 1; transform: none; } }
+.balon.balon-gir { animation: balonGir 0.19s cubic-bezier(.22, 1, .36, 1); }
+.balon.gonderiyor { opacity: 0.72; }
+@keyframes balonGir { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+/* uzun akış performansı */
+.kelam { content-visibility: auto; contain-intrinsic-size: auto 210px; }
+.daha .cark.kucuk { width: 18px; height: 18px; border-width: 2px; margin: 0 auto; }
+
+/* iskelet yükleyici (Skeleton Shimmer) */
+.isk { pointer-events: none; }
+.isk i, .isk-av, .isk-yuvarlak, .isk-kutu, .isk-medya, .isk-kapak, .isk-pav {
+  display: block; position: relative; overflow: hidden; border-radius: 8px; background: var(--cizgi-ince); }
+.isk i { height: 13px; margin-top: 10px; }
+.isk-ust { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.isk-ust i { margin-top: 0; }
+.isk-av { width: 28px; height: 28px; border-radius: 50%; flex: none; }
+.isk-medya { height: 165px; margin-top: 14px; border-radius: 16px; }
+.isk-alt { display: flex; gap: 26px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--cizgi-ince); }
+.isk-alt i { width: 42px; height: 14px; margin-top: 0; }
+.isk-sohbet { display: flex; align-items: center; gap: 16px; padding: 18px 20px; }
+.isk-yuvarlak { width: 52px; height: 52px; border-radius: 50%; flex: none; }
+.isk-orta { flex: 1; min-width: 0; }
+.isk-orta i:first-child { margin-top: 0; height: 15px; }
+.isk-ders .isk-kutu { width: 46px; height: 46px; border-radius: 13px; flex: none; }
+.isk-ders .isk-cubuk { height: 6px; margin-top: 16px; border-radius: 3px; width: 100%; }
+.isk-profil .isk-kapak { height: 160px; border-radius: 0; }
+.isk-profil .isk-pav { width: 108px; height: 108px; border-radius: 50%; margin: -54px auto 0; border: 3px solid var(--zemin); }
+.isk i::after, .isk-av::after, .isk-yuvarlak::after, .isk-kutu::after, .isk-medya::after, .isk-kapak::after, .isk-pav::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.24), transparent);
+  transform: translateX(-100%); animation: iskParla 1.25s ease-in-out infinite; }
+html:not([data-tema="acik"]) .isk i::after, html:not([data-tema="acik"]) .isk-medya::after,
+html:not([data-tema="acik"]) .isk-av::after, html:not([data-tema="acik"]) .isk-yuvarlak::after,
+html:not([data-tema="acik"]) .isk-kutu::after, html:not([data-tema="acik"]) .isk-kapak::after,
+html:not([data-tema="acik"]) .isk-pav::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent); }
+@keyframes iskParla { to { transform: translateX(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  #govde > .panel, .sayfa, .katman-sar, .cekmece, .yeni-oge, .balon.balon-gir, .isk i::after { animation: none !important; }
+  .alt-iz, .alt button, .kart[data-is], .satir { transition: none !important; }
+}

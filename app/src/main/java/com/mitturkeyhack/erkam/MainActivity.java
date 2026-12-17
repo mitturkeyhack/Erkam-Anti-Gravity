@@ -120,7 +120,7 @@ public class MainActivity extends Activity {
         int p = (int) (20 * getResources().getDisplayMetrics().density);
         kutu.setPadding(p, p * 2, p, p);
         TextView h = new TextView(this);
-        h.setText("Bir hata oluştu.\nAşağıdaki yazının ekran görüntüsünü alıp Claude'a gönder.");
+        h.setText("Bir hata oluştu.\nAşağıdaki hata bilgisini kopyalayıp destek ekibine iletebilirsin.");
         h.setTextColor(0xFF10B981);
         h.setTextSize(17);
         kutu.addView(h);
@@ -163,12 +163,34 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void temaRenkUygula(boolean acik) {
+        try {
+            int renk = acik ? ACIK : KOYU;
+            if (kok != null) kok.setBackgroundColor(renk);
+            if (web != null) web.setBackgroundColor(renk);
+            Window w = getWindow();
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsetsController c = w.getInsetsController();
+                if (c != null) {
+                    int maske = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    c.setSystemBarsAppearance(acik ? maske : 0, maske);
+                }
+            } else {
+                int f = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+                if (acik) f |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                w.getDecorView().setSystemUiVisibility(f);
+            }
+        } catch (Throwable ignored) { }
+    }
+
     private void arayuzuKur() {
         Window w = getWindow();
+        boolean acikTema = !"koyu".equals(getSharedPreferences("erkam_ui", MODE_PRIVATE).getString("tema", "acik"));
+        int ilkRenk = acikTema ? ACIK : KOYU;
         kok = new FrameLayout(this);
-        kok.setBackgroundColor(KOYU);
+        kok.setBackgroundColor(ilkRenk);
         web = new WebView(this);
-        web.setBackgroundColor(KOYU);
+        web.setBackgroundColor(ilkRenk);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         kok.addView(web, new FrameLayout.LayoutParams(-1, -1));
         setContentView(kok);
@@ -187,6 +209,7 @@ public class MainActivity extends Activity {
                         | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
             }
         } catch (Throwable ignored) { }
+        temaRenkUygula(acikTema);
 
         // Durum çubuğu, gezinme çubuğu ve klavye için boşluk bırak
         kok.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -204,6 +227,7 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(true);
         s.setSupportZoom(false);
@@ -685,32 +709,20 @@ public class MainActivity extends Activity {
             try {
                 Vibrator v = (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
                 if (v == null || !v.hasVibrator()) return;
-                v.vibrate(VibrationEffect.createOneShot(Math.max(1, Math.min(ms, 200)), 120));
+                int sure = Math.max(1, Math.min(ms, 200));
+                int siddet = sure <= 12 ? 65 : 120;
+                v.vibrate(VibrationEffect.createOneShot(sure, siddet));
             } catch (Exception ignored) { }
         }
 
-        /** Açık temada durum çubuğu simgelerini koyulaştırır. */
+        /** Açık temada durum çubuğu simgelerini koyulaştırır ve tercihi açılış için saklar. */
         @JavascriptInterface
         public void tema(final String ad) {
             final boolean acik = "acik".equals(ad);
-            runOnUiThread(() -> {
-                try {
-                    if (kok != null) kok.setBackgroundColor(acik ? ACIK : KOYU);
-                    if (web != null) web.setBackgroundColor(acik ? ACIK : KOYU);
-                    Window w = getWindow();
-                    if (Build.VERSION.SDK_INT >= 30) {
-                        WindowInsetsController c = w.getInsetsController();
-                        if (c != null) {
-                            int maske = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                            c.setSystemBarsAppearance(acik ? maske : 0, maske);
-                        }
-                    } else {
-                        int f = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
-                        if (acik) f |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                        w.getDecorView().setSystemUiVisibility(f);
-                    }
-                } catch (Throwable ignored) { }
-            });
+            try {
+                getSharedPreferences("erkam_ui", MODE_PRIVATE).edit().putString("tema", acik ? "acik" : "koyu").apply();
+            } catch (Throwable ignored) { }
+            runOnUiThread(() -> temaRenkUygula(acik));
         }
 
         /** var | kayitsiz | yok */

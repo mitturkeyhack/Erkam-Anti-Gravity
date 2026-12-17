@@ -38,6 +38,7 @@
     E.misafir = true;
     E.ben = null;
     E.veri.sura = null; E.veri.suffe = null;
+    if (E.panelleriTemizle) E.panelleriTemizle();
     E.$('#giris').hidden = true;
     E.$('#acilis').hidden = true;
     E.ekran = 'sura';
@@ -48,7 +49,8 @@
     E.misafir = false;
     E.tumKatmanlariKapat();
     E.tumSayfalariKapat();
-    if (E.cekmeceKapat) E.cekmeceKapat();
+    if (E.cekmeceKapat) E.cekmeceKapat(true);
+    if (E.panelleriTemizle) E.panelleriTemizle();
     var k = E.$('#kabuk'); k.hidden = true; k.innerHTML = '';
     E.veri.sura = null; E.veri.suffe = null;
   };
