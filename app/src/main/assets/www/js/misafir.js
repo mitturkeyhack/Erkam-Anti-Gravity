@@ -74,7 +74,7 @@
   E.is['misafir-gir'] = function () { E.misafirKapat(); E.girisGoster('giris'); };
 
   // Misafirken yalnızca okuma işlemlerine izin ver; gerisi "Yoldaş ol" yaprağını açar.
-  var SERBEST = { 'suffe-cip': 1, 'ders-ac': 1, 'geri': 1, 'katman-kapat': 1, 'misafir-kapi': 1, 'misafir-katil': 1, 'misafir-gir': 1 };
+  var SERBEST = { 'suffe-cip': 1, 'ders-ac': 1, 'geri': 1, 'katman-kapat': 1, 'misafir-kapi': 1, 'misafir-katil': 1, 'misafir-gir': 1, 'yeni-kelam-ac': 1 };
   document.addEventListener('click', function (o) {
     if (!E.misafir) return;
     var el = o.target.closest('[data-is]');

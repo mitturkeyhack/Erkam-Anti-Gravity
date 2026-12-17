@@ -422,13 +422,14 @@
         })
         .subscribe();
     } catch (e) { kanal = null; }
-    // canlı bağlantı kopsa bile sayaçlar güncel kalsın
+    // canlı bağlantı kopsa bile sayaçlar ve Şûra yeni kelam hapı güncel kalsın
     nabiz = setInterval(function () {
       if (document.hidden || !E.oturum) return;
       var onceki = E.ben ? E.ben.okunmamis_mesaj : 0;
       E.beniYenile().then(function () {
         if (E.ben && E.ben.okunmamis_mesaj > onceki && E.ekran === 'mesajlar' && !E.yigin.length) E.sohbetleriYukle();
       });
+      if (E.ekran === 'sura' && !E.yigin.length && E.yeniKelamKontrol) E.yeniKelamKontrol();
     }, 30000);
   }
   function canliDurdur() {
@@ -440,6 +441,9 @@
       E.beniYenile();
       var ust = E.yigin[E.yigin.length - 1];
       if (ust && ust.ad === 'sohbet' && ust.yenile) ust.yenile();
+      else if (!ust && E.ekran === 'sura' && E.yeniKelamKontrol) E.yeniKelamKontrol();
+    } else if (!document.hidden && E.misafir && E.ekran === 'sura' && E.yeniKelamKontrol) {
+      E.yeniKelamKontrol();
     }
   });
 

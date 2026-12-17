@@ -1715,7 +1715,24 @@ html:not([data-tema="acik"]) .isk-pav::after {
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent); }
 @keyframes iskParla { to { transform: translateX(100%); } }
 
+/* yeni kelamlar yüzen hapı (zümrüt + mini avatarlar, ikonsuz) */
+.yk-konum { position: absolute; top: 80px; left: 0; right: 0; z-index: 4; display: flex; justify-content: center; pointer-events: none; }
+.yk-hap { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 15px 0 10px;
+  border-radius: 999px; background: var(--vurgu); color: #fff; font-size: 13.5px; font-weight: 800; letter-spacing: 0.1px;
+  box-shadow: 0 10px 26px rgba(5, 150, 105, 0.34); will-change: transform, opacity;
+  transform: translateY(-58px) scale(0.88); opacity: 0;
+  transition: transform 0.28s cubic-bezier(.22, 1.35, .45, 1), opacity 0.2s ease; }
+.yk-hap.acik { transform: translateY(0) scale(1); opacity: 1; }
+.yk-hap:active { transform: translateY(0) scale(0.94); transition-duration: 0.1s; }
+.yk-avs { display: inline-flex; align-items: center; }
+.yk-av { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--vurgu); overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center; margin-left: -7px; background: var(--vurgu-koyu); color: #fff; }
+.yk-av:first-child { margin-left: 0; }
+.yk-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.yk-av-h { font-size: 10.5px; font-weight: 800; line-height: 1; }
+html:not([data-tema="acik"]) .yk-hap { box-shadow: 0 10px 28px rgba(16, 185, 129, 0.36); }
+
 @media (prefers-reduced-motion: reduce) {
   #govde > .panel, .sayfa, .katman-sar, .cekmece, .yeni-oge, .balon.balon-gir, .isk i::after { animation: none !important; }
-  .alt-iz, .alt button, .kart[data-is], .satir { transition: none !important; }
+  .alt-iz, .alt button, .kart[data-is], .satir, .yk-hap { transition: none !important; }
 }

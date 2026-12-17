@@ -61,7 +61,7 @@
   E.kelamListe = function (kap, arg, o) {
     o = o || {};
     var liste = Array.isArray(o.ilkVeri) && o.ilkVeri.length ? o.ilkVeri.slice() : [];
-    var bitti = false, mesgul = false, oto = null;
+    var bitti = false, mesgul = false, oto = null, bekleyen = null;
     function filtreli(d) {
       return d.filter(function (k) { return !(o.haric && k.id === o.haric && !k.nakleden); });
     }
@@ -74,7 +74,7 @@
       }, { rootMargin: '360px 0px' });
       oto.observe(d);
     }
-    function ciz() {
+    function ciz(yeniIdler) {
       if (oto) { oto.disconnect(); oto = null; }
       var gor = filtreli(liste);
       if (!gor.length) {
@@ -83,6 +83,12 @@
       }
       kap.innerHTML = gor.map(function (k) { return E.kelamKart(k, o.kart); }).join('') +
         (bitti ? '' : '<button class="daha" data-liste-daha>Daha eski kelamlar</button>');
+      if (yeniIdler && yeniIdler.length) {
+        yeniIdler.forEach(function (id) {
+          var el = E.$('[data-kelam="' + id + '"]', kap);
+          if (el) el.classList.add('yeni-oge');
+        });
+      }
       if (E.gorulmeIzle) E.gorulmeIzle(kap);
       if (E.videoBagla) E.videoBagla(kap);
       otoBagla();
@@ -92,16 +98,18 @@
         return k.id + ':' + (k.tasdik_sayisi || 0) + ':' + (k.cevap_sayisi || 0) + ':' + (k.nakil_sayisi || 0) + ':' + (k.tadil ? 1 : 0) + ':' + (k.tasdikledim ? 1 : 0);
       }).join('|');
     }
+    function cagir(pOnce) {
+      var p = { p_kaynak: arg.kaynak, p_yazar: arg.yazar || null, p_metin: arg.metin || null, p_limit: 20, p_once: pOnce };
+      return arg.rpc ? E.rpc(arg.rpc, { p_once: p.p_once, p_limit: 20 }) : E.rpc('kelam_listesi', p);
+    }
     function yukle(devam, sessiz) {
       if (mesgul) return Promise.resolve();
       mesgul = true;
       var dahaBtn = devam ? E.$('[data-liste-daha]', kap) : null;
       if (dahaBtn) { dahaBtn.disabled = true; dahaBtn.innerHTML = '<span class="cark kucuk"></span>'; }
       else if (!devam && !sessiz && !liste.length) kap.innerHTML = E.iskelet('kelam', 3);
-      var p = { p_kaynak: arg.kaynak, p_yazar: arg.yazar || null, p_metin: arg.metin || null, p_limit: 20,
-        p_once: devam && liste.length ? (liste[liste.length - 1].nakil_tarih || liste[liste.length - 1].olusturma) : null };
-      var cagri = arg.rpc ? E.rpc(arg.rpc, { p_once: p.p_once, p_limit: 20 }) : E.rpc('kelam_listesi', p);
-      return cagri.then(function (d) {
+      var pOnce = devam && liste.length ? (liste[liste.length - 1].nakil_tarih || liste[liste.length - 1].olusturma) : null;
+      return cagir(pOnce).then(function (d) {
         d = d || [];
         bitti = d.length < 20 || arg.kaynak === 'heybe';
         mesgul = false;
@@ -117,6 +125,8 @@
             if (E.videoBagla) E.videoBagla(kap);
           } else { ciz(); }
         } else {
+          bekleyen = null;
+          if (o.yeniTemizle) o.yeniTemizle();
           var degisti = !sessiz || !liste.length || imza(liste) !== imza(d) || (d.length === 0 && liste.length > 0);
           liste = d;
           if (o.onbellek) o.onbellek(d);
@@ -136,6 +146,36 @@
           '<button class="tekrar" data-liste-tekrar>Tekrar dene</button></div>';
       });
     }
+    // Arka planda akışı zıplatmadan yeni kelam var mı diye denetle
+    function kontrolEt() {
+      if (mesgul || !liste.length) return Promise.resolve([]);
+      var mevcut = {};
+      for (var i = 0; i < liste.length; i++) mevcut[liste[i].id] = 1;
+      return cagir(null).then(function (d) {
+        d = d || [];
+        var yeniler = [];
+        for (var j = 0; j < d.length; j++) {
+          if (mevcut[d[j].id]) break;
+          yeniler.push(d[j]);
+        }
+        if (yeniler.length) {
+          bekleyen = { liste: d, yeniler: yeniler };
+          if (o.yeniGeldi) o.yeniGeldi(yeniler);
+        }
+        return yeniler;
+      }).catch(function () { return []; });
+    }
+    function bekleyeniUygula() {
+      if (!bekleyen) return false;
+      var b = bekleyen; bekleyen = null;
+      var yeniIdler = b.yeniler.map(function (k) { return k.id; });
+      liste = b.liste;
+      bitti = liste.length < 20 || arg.kaynak === 'heybe';
+      if (o.onbellek) o.onbellek(liste);
+      if (o.yeniTemizle) o.yeniTemizle();
+      ciz(yeniIdler);
+      return true;
+    }
     kap.onclick = function (ol) {
       if (ol.target.closest('[data-liste-daha]')) yukle(true);
       else if (ol.target.closest('[data-liste-tekrar]')) yukle(false);
@@ -149,6 +189,9 @@
     return {
       yenile: function () { return yukle(false, false); },
       sessizYenile: function () { return yukle(false, true); },
+      kontrolEt: kontrolEt,
+      bekleyeniUygula: bekleyeniUygula,
+      bekleyenVar: function () { return !!(bekleyen && bekleyen.yeniler.length); },
       basaEkle: function (k) {
         liste.unshift(k);
         if (o.onbellek) o.onbellek(liste);
@@ -340,10 +383,65 @@
     panel.addEventListener('touchcancel', birak, { passive: true });
   };
 
+  var ykBekleyen = [];
+  var YK_RENK = ['#047857', '#0284c7', '#7c3aed', '#d97706'];
+  function ykAvatarHtml(y, i) {
+    if (y && y.avatar_yol) {
+      return '<span class="yk-av"><img src="' + esc(E.gorselUrl(y.avatar_yol)) + '" alt="" decoding="async"></span>';
+    }
+    var harf = ((y && y.isim) || 'Y').trim().charAt(0).toLocaleUpperCase('tr') || 'Y';
+    return '<span class="yk-av yk-av-h" style="background:' + YK_RENK[i % YK_RENK.length] + '">' + esc(harf) + '</span>';
+  }
+  E.yeniKelamGoster = function (yeniler) {
+    ykBekleyen = Array.isArray(yeniler) ? yeniler : [];
+    var kok = E.$('#yk-kok'), hap = E.$('#yk-hap');
+    if (!kok || !hap) return;
+    var n = ykBekleyen.length;
+    if (!n) { hap.classList.remove('acik'); kok.hidden = true; return; }
+    var gor = {}, avlar = [];
+    for (var i = 0; i < ykBekleyen.length && avlar.length < 3; i++) {
+      var y = ykBekleyen[i].yazar || {};
+      var key = y.id || y.kunye || ('y' + i);
+      if (gor[key]) continue;
+      gor[key] = 1;
+      avlar.push(ykAvatarHtml(y, avlar.length));
+    }
+    var yazi = n === 1 ? 'Yeni kelam' : (n >= 20 ? '20+ yeni kelam' : n + ' yeni kelam');
+    hap.innerHTML = (avlar.length ? '<span class="yk-avs">' + avlar.join('') + '</span>' : '') + '<span>' + yazi + '</span>';
+    if (E.ekran === 'sura') {
+      kok.hidden = false;
+      requestAnimationFrame(function () { hap.classList.add('acik'); });
+    } else {
+      kok.hidden = true;
+      hap.classList.remove('acik');
+    }
+  };
+  E.yeniKelamGizle = function () {
+    ykBekleyen = [];
+    var kok = E.$('#yk-kok'), hap = E.$('#yk-hap');
+    if (!hap) return;
+    hap.classList.remove('acik');
+    setTimeout(function () { if (!ykBekleyen.length && kok) kok.hidden = true; }, 220);
+  };
+  E.yeniKelamKontrol = function () {
+    if (!E._suraListe || !E._suraListe.kontrolEt) return Promise.resolve([]);
+    return E._suraListe.kontrolEt();
+  };
+  E.is['yeni-kelam-ac'] = function () {
+    E.dokun(8);
+    E.yeniKelamGizle();
+    var p = paneller.sura;
+    if (p) p.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(function () {
+      if (E._suraListe && !E._suraListe.bekleyeniUygula()) E._suraListe.sessizYenile();
+    }, 90);
+  };
+
   E.panelleriTemizle = function () {
     paneller = {};
     panelZaman = {};
     panelTazele = {};
+    ykBekleyen = [];
     E._suraListe = null;
     E._heybeListe = null;
     E._suffeCiz = null;
@@ -359,7 +457,7 @@
       (E.misafir
         ? '<button class="katil-dugme" data-is="misafir-kapi" aria-label="Meclise katıl">Katıl</button></div>'
         : '<button class="ikb" data-is="bildirimler" aria-label="Bildirimler" id="zil">' + ikon('bell-outline') + '</button></div>') +
-      '<div id="govde"></div><div id="yuzen-kok"></div><nav class="alt" id="alt"></nav>';
+      '<div id="govde"></div><div class="yk-konum" id="yk-kok" hidden><button class="yk-hap" id="yk-hap" data-is="yeni-kelam-ac" type="button"></button></div><div id="yuzen-kok"></div><nav class="alt" id="alt"></nav>';
     k.hidden = false;
     altKur();
     E.altCiz();
@@ -442,13 +540,24 @@
   }
   function yuzenGuncelle() {
     var yk = E.$('#yuzen-kok');
-    if (!yk) return;
-    if (E.ekran === 'mesajlar' && !E.misafir) {
-      yk.innerHTML = E.veri.mesajCip === 'meclis'
-        ? '<button class="yuzen" data-is="oda-kur" aria-label="Meclis odası kur">' + ikon('account-multiple-plus-outline') + '</button>'
-        : '<button class="yuzen" data-is="yeni-mesaj" aria-label="Yeni mesaj">' + ikon('message-plus') + '</button>';
-    } else {
-      yk.innerHTML = '';
+    if (yk) {
+      if (E.ekran === 'mesajlar' && !E.misafir) {
+        yk.innerHTML = E.veri.mesajCip === 'meclis'
+          ? '<button class="yuzen" data-is="oda-kur" aria-label="Meclis odası kur">' + ikon('account-multiple-plus-outline') + '</button>'
+          : '<button class="yuzen" data-is="yeni-mesaj" aria-label="Yeni mesaj">' + ikon('message-plus') + '</button>';
+      } else {
+        yk.innerHTML = '';
+      }
+    }
+    var ykKok = E.$('#yk-kok'), ykHap = E.$('#yk-hap');
+    if (ykKok && ykHap) {
+      if (E.ekran === 'sura' && ykBekleyen.length) {
+        ykKok.hidden = false;
+        requestAnimationFrame(function () { ykHap.classList.add('acik'); });
+      } else {
+        ykHap.classList.remove('acik');
+        ykKok.hidden = true;
+      }
     }
   }
   E.git = function (ekran) {
@@ -459,8 +568,12 @@
     var pAd = ana ? ekran : '_alt';
     var mevcut = paneller[pAd];
 
-    // Aynı aktif sekmeye tekrar dokunma: en üste akıcı kaydır veya en üstteyse tazele
+    // Aynı aktif sekmeye tekrar dokunma: bekleyen yeni kelam varsa uygula; yoksa en üste akıcı kaydır veya tazele
     if (onceki === ekran && ana && mevcut && !mevcut.hidden) {
+      if (ekran === 'sura' && E._suraListe && E._suraListe.bekleyenVar && E._suraListe.bekleyenVar()) {
+        E.is['yeni-kelam-ac']();
+        return;
+      }
       if (mevcut.scrollTop > 12) {
         mevcut.scrollTo({ top: 0, behavior: 'smooth' });
         E.dokun(6);
@@ -500,9 +613,10 @@
       p._kuruldu = true;
       panelZaman[pAd] = Date.now();
       (EKRAN[ekran] || EKRAN.sura)(p);
-    } else if (panelTazele[ekran] && Date.now() - (panelZaman[pAd] || 0) > 45000) {
+    } else if (panelTazele[ekran] && Date.now() - (panelZaman[pAd] || 0) > 30000) {
       panelZaman[pAd] = Date.now();
-      panelTazele[ekran]();
+      if (ekran === 'sura' && E._suraListe && E._suraListe.kontrolEt) E._suraListe.kontrolEt();
+      else panelTazele[ekran]();
     }
     yuzenGuncelle();
     if (E.videoSec) setTimeout(E.videoSec, 120);
@@ -570,6 +684,8 @@
       bos: E.misafir ? 'Mecliste henüz herkese açık bir kelam yok.' : 'Henüz bir kelam nakşedilmemiş. İlk sen ol.',
       bosIkon: 'feather',
       ilkVeri: onVeri,
+      yeniGeldi: function (yeniler) { E.yeniKelamGoster(yeniler); },
+      yeniTemizle: function () { E.yeniKelamGizle(); },
       onbellek: function (d) {
         if (!E.misafir) { E.veri.sura = d; E.onbellekYaz('sura', d.slice(0, 15)); }
       }
